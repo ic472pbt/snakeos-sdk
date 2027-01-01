@@ -94,38 +94,74 @@ static void star_nic_phy_powerup(struct net_device *dev);
 
 #ifdef STAR_NIC_TIMER
 static struct timer_list star_nic_timer;
-static void star_nic_timer_func(unsigned long data)
-{
-	int i;
-	int txsd_index;
-	int txsd_current;
-	int skb_free_count = 0;
-	STAR_NIC_TXDESC volatile *txdesc_ptr;
-	unsigned long flags;
 
-	local_irq_save(flags);
-	HAL_NIC_READ_TXSD(txsd_current);
-	txsd_index = (txsd_current - (u32)txring.phy_addr) >> 4;
-	if (txsd_index > txring.to_free_index) {
-		skb_free_count = txsd_index - txring.to_free_index;
-	} else if (txsd_index <= txring.to_free_index) {
-		skb_free_count = STAR_NIC_MAX_TFD_NUM + txsd_index - txring.to_free_index;
-	}
-	for (i = 0; i < skb_free_count; i++) {
+static int star_nic_tx_full(void)
+{
+	return (txring.tx_pending >= STAR_NIC_MAX_TFD_NUM);
+}
+
+static void star_nic_tx_clean_locked(void)
+{
+	STAR_NIC_TXDESC volatile *txdesc_ptr;
+
+	while (txring.tx_pending > 0) {
 		txdesc_ptr = txring.vir_addr + txring.to_free_index;
 		if (txdesc_ptr->cown == 0) {
 			break;
 		}
+
 		if (txring.skb_ptr[txring.to_free_index]) {
 			dev_kfree_skb_any(txring.skb_ptr[txring.to_free_index]);
 			txring.skb_ptr[txring.to_free_index] = NULL;
 		}
-		txring.to_free_index++;
-		if (txring.to_free_index == STAR_NIC_MAX_TFD_NUM) {
-			txring.to_free_index = 0;
-		}
+		txdesc_ptr->data_ptr = 0;
+		txring.to_free_index = ((txring.to_free_index + 1) % STAR_NIC_MAX_TFD_NUM);
+		txring.tx_pending--;
 	}
-	local_irq_restore(flags);
+}
+
+static void star_nic_tx_close_free(struct net_device *dev)
+{
+	STAR_NIC_TXDESC volatile *txdesc_ptr;
+	unsigned long flags;
+
+	spin_lock_irqsave(&star_nic_send_lock, flags);
+	while (txring.tx_pending > 0) {
+		txdesc_ptr = txring.vir_addr + txring.to_free_index;
+
+		if (txring.skb_ptr[txring.to_free_index]) {
+			dev_kfree_skb_any(txring.skb_ptr[txring.to_free_index]);
+			txring.skb_ptr[txring.to_free_index] = NULL;
+		}
+		txdesc_ptr->data_ptr = 0;
+		txdesc_ptr->cown = 1;
+		txring.to_free_index = ((txring.to_free_index + 1) % STAR_NIC_MAX_TFD_NUM);
+		txring.tx_pending--;
+	}
+	txring.to_free_index = txring.cur_index;
+	spin_unlock_irqrestore(&star_nic_send_lock, flags);
+
+	HAL_NIC_WRITE_TXSD((u32)txring.phy_addr + (txring.cur_index * sizeof(STAR_NIC_TXDESC)));
+}
+
+static void star_nic_timer_func(unsigned long data)
+{
+	struct net_device *dev = STAR_NIC_LAN_DEV;
+	unsigned long flags;
+
+	(void)data;
+
+	if (!dev || !netif_running(dev)) {
+		return;
+	}
+
+	spin_lock_irqsave(&star_nic_send_lock, flags);
+	star_nic_tx_clean_locked();
+	if (netif_queue_stopped(dev) && !star_nic_tx_full()) {
+		netif_wake_queue(dev);
+	}
+	mod_timer(&star_nic_timer, jiffies + 1);
+	spin_unlock_irqrestore(&star_nic_send_lock, flags);
 }
 #endif
 
@@ -437,10 +473,8 @@ static int star_nic_dma_config(struct net_device *dev)
 	dma_config &=  ~0x1; //RX can receive packets, No suspend
 #endif
 
-	// 4N+2(for Linux)
+	// 4N+2 (original Linux setting; keep with auto-polling enabled)
 	dma_config &= ~(0x1 << 16);
-	// 4N
-	//dma_config |= (0x1 << 16);
 
 	NIC_DMA_CONFIG_REG = dma_config;
 
@@ -1293,6 +1327,10 @@ static int star_nic_lan_open(struct net_device *dev)
 
 	netif_start_queue(dev);
 
+#ifdef STAR_NIC_TIMER
+	mod_timer(&star_nic_timer, jiffies + 1);
+#endif
+
 	star_nic_install_isr(dev);
 
 	star_nic_enable(dev);
@@ -1309,9 +1347,50 @@ static struct net_device_stats *star_nic_get_stats(struct net_device *dev)
 
 static void star_nic_timeout(struct net_device *dev)
 {
+	unsigned long flags;
+	int i;
+	STAR_NIC_TXDESC volatile *txdesc_ptr;
+
 	DBG_PRINT("%s:star_nic_timeout\n", dev->name);
-	netif_wake_queue(dev);
+	printk(KERN_WARNING "%s: TX watchdog timeout, resetting TX ring\n",
+		dev->name);
+
+	spin_lock_irqsave(&star_nic_send_lock, flags);
+
+	HAL_NIC_TX_DMA_STOP();
+	mb();
+
+	/* Every descriptor must be handed back to the CPU.  Just moving
+	 * TXSD leaves the descriptors between the old and new pointer
+	 * owned by the MAC forever, which shrinks the ring after every
+	 * watchdog event. */
+	for (i = 0; i < STAR_NIC_MAX_TFD_NUM; i++) {
+		txdesc_ptr = txring.vir_addr + i;
+		txdesc_ptr->cown = 1;
+		txdesc_ptr->data_ptr = 0;
+		txdesc_ptr->ico = 0;
+		txdesc_ptr->uco = 0;
+		txdesc_ptr->tco = 0;
+		if (txring.skb_ptr[i]) {
+			dev_kfree_skb_any(txring.skb_ptr[i]);
+			txring.skb_ptr[i] = NULL;
+		}
+	}
+
+	txring.cur_index = 0;
+	txring.to_free_index = 0;
+	txring.tx_pending = 0;
+
+	HAL_NIC_WRITE_TX_BASE((u32)txring.phy_addr);
+	HAL_NIC_WRITE_TXSD((u32)txring.phy_addr);
+	mb();
+	HAL_NIC_TX_DMA_START();
+	mb();
+
+	spin_unlock_irqrestore(&star_nic_send_lock, flags);
+
 	dev->trans_start = jiffies;
+	netif_wake_queue(dev);
 }
 
 static int star_nic_close(struct net_device *dev)
@@ -1321,6 +1400,14 @@ static int star_nic_close(struct net_device *dev)
 #endif
 	star_nic_uninstall_isr(dev);
 	netif_stop_queue(dev);
+
+#ifdef STAR_NIC_TIMER
+	HAL_NIC_TX_DMA_STOP();
+	mb();
+	del_timer_sync(&star_nic_timer);
+	star_nic_tx_close_free(dev);
+#endif
+
 	star_nic_shutdown(dev);
 
 #ifdef MODULE
@@ -1419,6 +1506,8 @@ static int __init star_nic_buffer_alloc(void)
 	memset((void *)txring.vir_addr, 0, STAR_NIC_MAX_TFD_NUM * sizeof(STAR_NIC_TXDESC));
 	DBG_PRINT("    txring.vir_addr=0x%08X txring.phy_addr=0x%08X\n", (u32)txring.vir_addr, (u32)txring.phy_addr);
 	txring.cur_index = 0;	// Set cur_index Point to Zero
+	txring.to_free_index = 0;
+	txring.tx_pending = 0;
 	txdesc_ptr = txring.vir_addr;
 	for (i = 0; i < STAR_NIC_MAX_TFD_NUM; i++, txdesc_ptr++) {
 		if (i == (STAR_NIC_MAX_TFD_NUM - 1)) { 
@@ -1925,27 +2014,34 @@ sendpacket_exit:
 	 *********************************************************/
 	struct star_nic_private *priv = netdev_priv(dev);
 	STAR_NIC_TXDESC volatile *txdesc_ptr = (txring.vir_addr + txring.cur_index);
-	struct sk_buff *skb_free = NULL;
 	unsigned long flags;
 
 	spin_lock_irqsave(&star_nic_send_lock, flags);
 
+#ifdef STAR_NIC_TIMER
+	star_nic_tx_clean_locked();
+#endif
+	txdesc_ptr = txring.vir_addr + txring.cur_index;
+
 	if (txdesc_ptr->cown == 0) { // This TFD is busy
+		netif_stop_queue(dev);
 		spin_unlock_irqrestore(&star_nic_send_lock, flags);
-		// re-queue the skb
+#ifdef STAR_NIC_TIMER
+		mod_timer(&star_nic_timer, jiffies + 10);
+#endif
 		return NETDEV_TX_BUSY;
 	}
 
-	if (txdesc_ptr->data_ptr != 0) {
-		// MUST TODO: Free skbuff
-		skb_free = txring.skb_ptr[txring.cur_index];
-#ifdef STAR_NIC_TIMER
-		txring.to_free_index = txring.cur_index + 1;
-		if (txring.to_free_index == STAR_NIC_MAX_TFD_NUM) {
-			txring.to_free_index = 0;
-		}
-#endif
+	if (txring.tx_pending == 0) {
+		HAL_NIC_WRITE_TXSD((u32)txring.phy_addr + (txring.cur_index * sizeof(STAR_NIC_TXDESC)));
+		mb();
 	}
+
+	/* Never inherit offload requests from a previous user of this
+	 * descriptor; the MAC must send the checksums the stack wrote. */
+	txdesc_ptr->ico		= 0;
+	txdesc_ptr->uco		= 0;
+	txdesc_ptr->tco		= 0;
 
 #ifdef STAR_NIC_TX_HW_CHECKSUM
 	if (skb->protocol == __constant_htons(ETH_P_IP)) {
@@ -1977,6 +2073,7 @@ sendpacket_exit:
 #endif
 
 	txring.skb_ptr[txring.cur_index]	= skb;
+	txring.tx_pending++;
 	txdesc_ptr->data_ptr			= virt_to_phys(skb->data);
 	if (skb->len < PKT_MIN_SIZE) {
 		txdesc_ptr->length		= PKT_MIN_SIZE;
@@ -2006,12 +2103,12 @@ sendpacket_exit:
 		txring.cur_index++;
 	}
 
-sendpacket_exit:
-	spin_unlock_irqrestore(&star_nic_send_lock, flags);
-	if (skb_free) {
-		dev_kfree_skb(skb_free);
+	if (txring.tx_pending >= STAR_NIC_MAX_TFD_NUM) {
+		netif_stop_queue(dev);
 	}
 
+sendpacket_exit:
+	spin_unlock_irqrestore(&star_nic_send_lock, flags);
 #ifdef STAR_NIC_TIMER
 	mod_timer(&star_nic_timer, jiffies + 10);
 #endif
@@ -2248,12 +2345,15 @@ static int __init star_nic_probe(int port_type)
 	netdev->stop			= star_nic_close;
 	netdev->hard_start_xmit		= star_nic_send_packet;
 	netdev->tx_timeout		= star_nic_timeout;
+	netdev->watchdog_timeo		= 4 * HZ;
 	netdev->get_stats		= star_nic_get_stats;
 
 #if defined(STAR_NIC_TX_HW_CHECKSUM) && defined(MAX_SKB_FRAGS) && defined(STAR_NIC_SG)
 	netdev->features                = NETIF_F_IP_CSUM | NETIF_F_SG;
 #elif defined(STAR_NIC_TX_HW_CHECKSUM)
 	netdev->features                = NETIF_F_IP_CSUM;
+#else
+	netdev->features                = 0;
 #endif
 #ifdef CONFIG_STAR_NIC_NAPI
 	netdev->poll			= star_nic_poll;

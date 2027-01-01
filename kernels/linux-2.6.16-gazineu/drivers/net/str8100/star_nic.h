@@ -157,9 +157,8 @@ typedef struct {
 	u32			phy_addr;
 	STAR_NIC_TXDESC		*vir_addr;
 	u32			cur_index; // TX's current will point to Free Descriptors
-#if defined(FREE_TX_SKB_MULTI) || defined(STAR_NIC_TIMER)
 	u32			to_free_index;
-#endif
+	u32			tx_pending;
 	struct sk_buff		*skb_ptr[STAR_NIC_MAX_TFD_NUM]; // TX's sk_buff ptr
 } TXRING_INFO;
 

@@ -43,14 +43,11 @@
 #define CONFIG_STAR_NIC_NAPI
 //#define FREE_TX_SKB_MULTI		// FIXME: define this will cause samba fail
 
-#define STAR_NIC_TX_HW_CHECKSUM
-#define STAR_NIC_RX_HW_CHECKSUM
-
-#define STAR_NIC_SG
-
-#if defined(STAR_NIC_SG) && !defined(STAR_NIC_TX_HW_CHECKSUM)
-#define STAR_NIC_TX_HW_CHECKSUM
-#endif
+/* STR8100 MAC checksum insertion/verification is unreliable (even the
+ * U-Boot driver keeps both offloads off).  Let the kernel do the work. */
+#undef STAR_NIC_TX_HW_CHECKSUM
+#undef STAR_NIC_RX_HW_CHECKSUM
+#undef STAR_NIC_SG
 
 #define STAR_NIC_STATUS_ISR
 #define STAR_NIC_RXQF_ISR
@@ -76,7 +73,7 @@
  * include/linux/if_ether.h */
 #define PKT_MIN_SIZE		60
 
-//#define STAR_NIC_TIMER
+#define STAR_NIC_TIMER
 
 /* 
  * Maximum Transmit/Receive Frame Descriptors for NIC's MAC frame
