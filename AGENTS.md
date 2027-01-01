@@ -21,7 +21,7 @@ MTD firmware images. No git repo, no tests/lint/CI, no package manager.
   `kernels/linux/.config` BEFORE running make (ifeq is evaluated at parse time), then
   `make -C kernels/linux oldconfig` after each copy.
 - `kernels/linux` → `linux-2.6.16-gazineu`; same symlink pattern in `apps/`
-  (`busybox` → `busybox-1.14.2`, etc). Edit through the short name.
+  (`busybox` → `busybox-1.20.2`, etc). Edit through the short name.
 - The `00X-*.patch` files at the SDK root are SVN-format diffs against `kernels/linux/...`
   (apply with `patch -p0` from SDK root); some are already applied in-tree — check before re-applying.
 

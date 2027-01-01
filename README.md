@@ -15,7 +15,7 @@ reference for what a built firmware looks like.
 | --- | --- |
 | `boot/u-boot-1.1.4` | bootloader source (STR8132 config only) |
 | `kernels/linux` → `linux-2.6.16-gazineu` | kernel source (edit through the symlink) |
-| `apps/*` | ~20 prebuilt/pre-packaged userspace apps (busybox 1.14.2, dropbear 0.52, samba 2.0.10, ...) |
+| `apps/*` | ~20 prebuilt/pre-packaged userspace apps (busybox 1.20.2, dropbear DROPBEAR_2026.95, opkg, ...) |
 | `rootfs/default` | base rootfs overlay; `rootfs/target` is assembled by the build |
 | `etcfs/etc` | runtime / factory-reset /etc defaults (a *different* tree from `rootfs/default/etc`) |
 | `configs` | `str8132_defconfig_{jffs2,ramimage}` kernel configs |
