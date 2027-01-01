@@ -19,8 +19,8 @@ AWK="mawk"
 CC="arm-linux-gcc"
 CPP="arm-linux-gcc -E"
 CFLAGS="-Os -frename-registers -march=armv4 -Wall -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -fno-builtin-memset -std=gnu99 "
-CPPFLAGS="-I/home/enemigo/snakeos-sdk/apps/openssh/../openssl/include -I~/include"
-LDFLAGS="-L/home/enemigo/snakeos-sdk/apps/openssh/../openssl "
+CPPFLAGS="-I/home/enemigo/snakeos-132/apps/openssh/../openssl/include -I~/include"
+LDFLAGS="-L/home/enemigo/snakeos-132/apps/openssh/../openssl "
 LIBS="-lcrypto -lutil -lz  -lcrypt -lresolv -lresolv"
 
 # Note format:

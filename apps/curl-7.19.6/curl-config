@@ -22,7 +22,7 @@
 # $Id: curl-config.in,v 1.36 2009-03-20 12:42:29 bagder Exp $
 ###########################################################################
 
-prefix=/home/enemigo/snakeos-sdk/apps
+prefix=/home/enemigo/snakeos-132/apps
 exec_prefix=${prefix}
 includedir=${prefix}/include
 

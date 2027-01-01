@@ -1201,7 +1201,7 @@
 
 /* If your header files don't define LOGIN_PROGRAM, then use this (detected)
    from environment and PATH */
-#define LOGIN_PROGRAM_FALLBACK "/usr/bin/login"
+#define LOGIN_PROGRAM_FALLBACK "/bin/login"
 
 /* Set this to your mail directory if you don't have maillock.h */
 /* #undef MAIL_DIRECTORY */
@@ -1403,7 +1403,7 @@
 /* #undef WORDS_BIGENDIAN */
 
 /* Define if xauth is found in your path */
-/* #undef XAUTH_PATH */
+#define XAUTH_PATH "/usr/bin/xauth"
 
 /* Number of bits in a file offset, on hosts where this is settable. */
 #define _FILE_OFFSET_BITS 64

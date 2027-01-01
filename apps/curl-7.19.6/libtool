@@ -240,7 +240,7 @@ finish_eval=""
 hardcode_into_libs=yes
 
 # Compile-time system search path for libraries.
-sys_lib_search_path_spec="/home/enemigo/snakeos-sdk/tools/arm-uclibc-3.4.6/lib/gcc/arm-linux-uclibc/3.4.6 /home/enemigo/snakeos-sdk/tools/arm-uclibc-3.4.6/lib/gcc /home/enemigo/snakeos-sdk/tools/arm-uclibc-3.4.6/arm-linux-uclibc/lib"
+sys_lib_search_path_spec="/home/enemigo/snakeos-132/tools/arm-uclibc-3.4.6/lib/gcc/arm-linux-uclibc/3.4.6 /home/enemigo/snakeos-132/tools/arm-uclibc-3.4.6/lib/gcc /home/enemigo/snakeos-132/tools/arm-uclibc-3.4.6/arm-linux-uclibc/lib"
 
 # Run-time system search path for libraries.
 sys_lib_dlsearch_path_spec="/lib /usr/lib /usr/lib/x86_64-linux-gnu/libfakeroot /usr/local/lib/i386-linux-gnu /lib/i386-linux-gnu /usr/lib/i386-linux-gnu /usr/local/lib/i686-linux-gnu /lib/i686-linux-gnu /usr/lib/i686-linux-gnu /usr/lib/wsl/lib /usr/local/lib /usr/local/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu /lib32 /usr/lib32 "
@@ -260,7 +260,7 @@ striplib="strip --strip-unneeded"
 
 
 # The linker used to build libraries.
-LD="/home/enemigo/snakeos-sdk/tools/arm-uclibc-3.4.6/arm-linux-uclibc/bin/ld"
+LD="/home/enemigo/snakeos-132/tools/arm-uclibc-3.4.6/arm-linux-uclibc/bin/ld"
 
 # Commands used to build an old-style archive.
 old_archive_cmds="\$AR \$AR_FLAGS \$oldlib\$oldobjs~\$RANLIB \$oldlib"

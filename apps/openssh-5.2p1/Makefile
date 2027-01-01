@@ -1,7 +1,7 @@
 # $Id: Makefile.in,v 1.298 2008/11/05 05:20:46 djm Exp $
 
 # uncomment if you run a non bourne compatable shell. Ie. csh
-#SHELL = /usr/bin/sh
+#SHELL = /bin/sh
 
 AUTORECONF=autoreconf
 
@@ -13,7 +13,7 @@ libexecdir=${exec_prefix}/libexec
 datadir=${datarootdir}
 datarootdir=${prefix}/share
 mandir=${datarootdir}/man
-mansubdir=cat
+mansubdir=man
 sysconfdir=${prefix}/etc
 piddir=/var/run
 srcdir=.
@@ -42,7 +42,7 @@ PATHS= -DSSHDIR=\"$(sysconfdir)\" \
 CC=arm-linux-gcc
 LD=arm-linux-gcc
 CFLAGS=-Os -frename-registers -march=armv4 -Wall -Wpointer-arith -Wuninitialized -Wsign-compare -Wformat-security -fno-builtin-memset -std=gnu99 
-CPPFLAGS=-I. -I$(srcdir) -I/home/enemigo/snakeos-sdk/apps/openssh/../openssl/include -I~/include $(PATHS) -DHAVE_CONFIG_H
+CPPFLAGS=-I. -I$(srcdir) -I/home/enemigo/snakeos-132/apps/openssh/../openssl/include -I~/include $(PATHS) -DHAVE_CONFIG_H
 LIBS=-lcrypto -lutil -lz  -lcrypt -lresolv -lresolv
 SSHDLIBS=
 LIBEDIT=
@@ -51,10 +51,10 @@ AWK=mawk
 RANLIB=ranlib
 INSTALL=/usr/bin/install -c
 PERL=/usr/bin/perl
-SED=/usr/bin/sed
+SED=/bin/sed
 ENT=
-XAUTH_PATH=undefined
-LDFLAGS=-L. -Lopenbsd-compat/ -L/home/enemigo/snakeos-sdk/apps/openssh/../openssl 
+XAUTH_PATH=/usr/bin/xauth
+LDFLAGS=-L. -Lopenbsd-compat/ -L/home/enemigo/snakeos-132/apps/openssh/../openssl 
 EXEEXT=
 
 INSTALL_SSH_PRNG_CMDS=
@@ -90,7 +90,7 @@ SSHDOBJS=sshd.o auth-rhosts.o auth-passwd.o auth-rsa.o auth-rh-rsa.o \
 
 MANPAGES	= moduli.5.out scp.1.out ssh-add.1.out ssh-agent.1.out ssh-keygen.1.out ssh-keyscan.1.out ssh.1.out sshd.8.out sftp-server.8.out sftp.1.out ssh-rand-helper.8.out ssh-keysign.8.out sshd_config.5.out ssh_config.5.out
 MANPAGES_IN	= moduli.5 scp.1 ssh-add.1 ssh-agent.1 ssh-keygen.1 ssh-keyscan.1 ssh.1 sshd.8 sftp-server.8 sftp.1 ssh-rand-helper.8 ssh-keysign.8 sshd_config.5 ssh_config.5
-MANTYPE		= cat
+MANTYPE		= doc
 
 CONFIGFILES=sshd_config.out ssh_config.out moduli.out
 CONFIGFILES_IN=sshd_config ssh_config moduli
