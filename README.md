@@ -51,3 +51,46 @@ Flash layout: mtd0 bootloader (`snake_os/default/mtd0_bootloader.bin`, fixed)
 There are no tests or CI; verification is the size gates plus booting on real
 STR8132 hardware or over tftp. `AGENTS.md` in this repo documents the build
 flow and its gotchas in more detail.
+
+## 64 MB RAM upgrade
+
+**Hardware required.** This tree is configured for **64 MB** RAM
+(`CONFIG_STR8100_DRAM_64M=y` in both `configs/str8132_defconfig_*`, and
+`RAM_SIZE` = `RAM_SIZE_512MBIT` → `PHYS_SDRAM_1_SIZE = 0x04000000` in
+`boot/u-boot-1.1.4/include/configs/star_equuleus_8132.h`). The board must
+have a 64 MB SDRAM chip soldered in — **HY5DU121622CTP-D43 or similar**.
+64M-configured firmware on a 32 MB board will not run correctly (u-boot
+DRAM init and memtest run past the real memory), so do the chip swap first,
+then flash. Conversely a 32M kernel on a 64M board works but wastes half
+the RAM.
+
+### Boot block (u-boot / MTD0)
+
+    make bootloader    # -> output/u-boot.equuleus.8132.bin
+
+Built from `boot/u-boot-1.1.4` via the `star_equuleus_8132_config` target;
+the RAM size comes from the header above. Flash it to the boot block
+(MTD0, 256 K at flash offset 0): load over tftp from the u-boot serial
+prompt and erase/write mtd0, or reprogram the SPI flash directly.
+
+Caveat: `mk_snakeos_image.sh` does **not** rebuild u-boot (its
+`#make bootloader` line is commented out) — the `-from-original.bin` image
+embeds the fixed `snake_os/default/mtd0_bootloader.bin` (256 K, 2009,
+32M-era build). To carry the 64M boot block in release images, replace
+that file with the fresh build padded to 256 K:
+
+    dd if=/dev/zero of=snake_os/default/mtd0_bootloader.bin bs=256K count=1
+    dd if=output/u-boot.equuleus.8132.bin of=snake_os/default/mtd0_bootloader.bin conv=notrunc
+
+The `-from-snake.bin` update image excludes MTD0 by design, so the boot
+block must be updated separately from config/kernel/rootfs.
+
+### Kernel
+
+    cp configs/str8132_defconfig_jffs2 kernels/linux/.config
+    make -C kernels/linux oldconfig
+    make kernel        # -> output/zImage.8132 (+ rootfs.jffs2 at 2 MiB)
+
+Use `configs/str8132_defconfig_ramimage` for the tftp-booted `bootpImage`
+variant instead. `CONFIG_STR8100_DRAM_64M` is what tells the kernel about
+the larger memory — u-boot and kernel must agree, so flash both together.
