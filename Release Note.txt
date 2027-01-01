@@ -1,0 +1,56 @@
+					STR8100 Linux SDK 6.8.2 Rlease Notes
+				 =============================================
+The release provides full source code and tools required to build a linux-based image 
+to run on STR8100 series hardware platform. It consists of 
+U-Boot, Linux 2.6 Kernel (for board support), rootfs, and GNU-GCC toolchain.
+Please refer to the STR8100_Linux_BSP_User_Guide.pdf for more information.
+
+==========================
+Change log for bootloader:
+==========================
+1. Disable auto lower down CPU frequency.
+
+============================
+Change log for Linux kernel:
+============================
+
+
+============================================
+The release BSP supports following features:
+============================================
+					- UART
+					- NIC driver with 10/100 PHY (STR8132/STR8133)
+					- NIC driver for Gigabit MAC (STR8182) 
+					- IDE 
+					- USB Host
+					- USB Mass Storage Device
+					- I2C
+					- I2S
+					- GPIO
+					- SPI flash
+					- DDRC/SDRC
+					- DMA/HSDMA
+					- SMC 
+					- Timer
+					- Watchdog Timer
+					- External RTC
+					- Power Management (Sleep Mode)
+					- PCI Bridge
+					- Fast Path driver between IDE and USB device
+					- PCM demo driver
+====================
+Developing features:
+====================
+
+=========================
+Supported hardware boards
+=========================
+1. STR8182 debug board
+2. STR8132 debug board
+3. STR8133 demo board
+
+==================
+Problem Reporting:
+==================
+If there is any problem, please e-mail to tech_tw@caviumnetworks.com
+

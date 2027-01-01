@@ -1,0 +1,26 @@
+# Generated build output - reproducible with `make`, never committed.
+# See AGENTS.md for the build flow these come from.
+
+# firmware images built by the top Makefile / mk_snakeos_image.sh
+output/
+rootfs/target/
+
+# .config is copied from configs/*_defconfig_* before make (AGENTS.md), not source
+kernels/linux/.config
+
+# release images built by mk_snakeos_image.sh; the 2010 vendor zip stays
+snake_os/release/*
+!snake_os/release/*.zip
+
+# compilation leftovers: kernel in-tree build, prebuilt package objects, libtool dirs
+*.o
+*.cmd
+.libs/
+*.ko
+
+# kernel link outputs the kernel's own .gitignore does not cover
+kernels/linux-2.6.16-gazineu/arch/arm/boot/Image
+kernels/linux-2.6.16-gazineu/arch/arm/boot/bootpImage
+kernels/linux-2.6.16-gazineu/arch/arm/boot/zImage
+kernels/linux-2.6.16-gazineu/arch/arm/boot/compressed/piggy.gz
+kernels/linux-2.6.16-gazineu/arch/arm/boot/bootp/bootp
