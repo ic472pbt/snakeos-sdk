@@ -179,7 +179,7 @@
 #define RAM_SIZE_512MBIT	(4)
 
 
-#define RAM_SIZE		RAM_SIZE_256MBIT
+#define RAM_SIZE		RAM_SIZE_512MBIT
 #define CONFIG_NR_DRAM_BANKS	1		/* we have 1 bank of DRAM */
 #define PHYS_SDRAM_1		0x00000000	/* SDRAM Bank #1 */
 #if (RAM_SIZE == RAM_SIZE_64MBIT)
