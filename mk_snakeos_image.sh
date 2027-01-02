@@ -1,20 +1,21 @@
+#!/bin/sh
 ########################################################################
 #
 # This script is for generating Snake OS image, include linux kernel image and armboot.
 #
 ########################################################################
-#!/bin/sh
 
 TOP_DIR=$PWD
 KER_DIR=$TOP_DIR/kernels/linux
-# SDK ships make 4.3 (2.6.16/u-boot/busybox Makefiles use mixed
-# implicit+normal rules that GNU make >= 4.4 treats as a fatal error)
-export PATH=$TOP_DIR/tools/host-bin:$PATH
 PREVIOUS_OWNER=$(ls -ld rootfs/default | awk '{ print $3":"$4}')
 CURRDATE=$(date +%Y%m%d)
-CURRVER=V1.1.0
+CURRVER=V1.4
 CURRENTVER="SNAKE OS ${CURRVER}"
 CURRENTRELEASE="${CURRENTVER} (${CURRDATE})"
+
+# Use the bundled host helpers (dc, mkfs.jffs2 host deps) and the pinned
+# cross toolchain; the image checksum step below needs dc from tools/host-bin.
+export PATH="$TOP_DIR/tools/host-bin:$TOP_DIR/tools/arm-uclibc-3.4.6/bin:$PATH"
 
 echo ${CURRENTVER} > $TOP_DIR/etcfs/etc/version
 echo ${CURRDATE} > $TOP_DIR/etcfs/etc/build
@@ -35,11 +36,11 @@ echo '----------------------------------' >> $TOP_DIR/etcfs/etc/motd
 chown -R root:root rootfs/default
 chown -R root:root etcfs
 
-find . -name "*~" | xargs rm
+find . -name "*~" -exec rm -f {} \;
 
 
 cd $TOP_DIR/etcfs/etc
-tar cvzf $TOP_DIR/rootfs/default/usr/share/snake/default.tar.gz *
+tar --exclude-vcs -cvzf $TOP_DIR/rootfs/default/usr/share/snake/default.tar.gz *
 cd $TOP_DIR
 
 
@@ -49,7 +50,7 @@ mk_kn(){
 	echo =================================================
 	cp configs/str$1_defconfig_jffs2 $KER_DIR/.config -fv
 	#make -C $KER_DIR/ clean 
-	make -C $KER_DIR/ oldconfig 
+	make oldconfig_kernel || exit 1
 	echo =================================================
 	echo ===================   $1 JFFS2   ===================
 	echo =================================================
@@ -61,7 +62,7 @@ mk_kn(){
 	echo =================================================
 	cp configs/str$1_defconfig_ramimage $KER_DIR/.config -fv
 	#make -C $KER_DIR/ clean
-	make -C $KER_DIR/ oldconfig
+	make oldconfig_kernel || exit 1
 	echo =================================================
 	echo ===================   $1 bootpImage   ===================
 	echo =================================================
@@ -69,11 +70,12 @@ mk_kn(){
 	mv output/bootpImage output/bootpImage.$1
 }
 mk_fs(){
-	make root_fs
+	make root_fs || exit 1
 
 }
-#copy an arbitrary config for latter mk_fs
+#copy an arbitrary config and build kernel for latter mk_fs
 cp configs/str8132_defconfig_jffs2 $KER_DIR/.config -fv
+make pre-build-kernel || exit 1
 mk_fs
 
 mk_kn 8132
@@ -112,7 +114,7 @@ if [ ${KSIZE} -le $(printf "%d" ${KERNEL_SIZE}) ] ; then
 	dd if=${KERNEL_IN} of=${KERNEL} conv=notrunc
 else
 	echo "KERNEL TOO BIG: ${KSIZE} bytes BIGGER THAN $(printf "%d" ${KERNEL_SIZE}) bytes - ABORTING"
-	exit
+	exit 1
 fi
 
 # copy rootfs to destination (Check early dgazineu...)
@@ -121,7 +123,7 @@ if [ ${RSIZE} -le $(printf "%d" ${ROOTFS_SIZE}) ] ; then
 	echo "ROOTFS FIT: ${RSIZE} bytes LESS THAN $(printf "%d" ${ROOTFS_SIZE}) bytes"
 else
 	echo "ROOTFS TOO BIG: ${RSIZE} bytes BIGGER THAN $(printf "%d" ${ROOTFS_SIZE}) bytes - ABORTING"
-	exit
+	exit 1
 fi
 cp ${ROOTFS_IN} ${ROOTFS}
 
@@ -142,7 +144,8 @@ dd if=/dev/zero of=${RESULT} count=1 bs=16 seek=258047
 md5sum ${RESULT} | cut -d ' ' -f 1 > ${RESULT}.md5
 
 # turn checksum into binary
-printf "$(sed 's/../\\x&/g' ${RESULT}.md5)" > ${RESULT}.md5tail
+# LC_ALL=C fixes unicode issue with awk
+cat ${RESULT}.md5 | sed 's/../& /g' |tr '[a-z]' '[A-z]' |sed 's/ / p /g' |sed 's/$/ p/'|awk '{print "16i "$0}'|dc |tr ' ' '\n' | LC_ALL=C awk '{printf("%c",$0)}' | dd of=${RESULT}.md5tail bs=16 count=1
 
 # strip empty tail from firmware
 dd if=${RESULT} of=${RESULT}.notail bs=16 count=258047
@@ -177,7 +180,8 @@ dd if=/dev/zero of=${RESULT} count=1 bs=16 seek=241663
 md5sum ${RESULT} | cut -d ' ' -f 1 > ${RESULT}.md5
 
 # turn checksum into binary
-printf "$(sed 's/../\\x&/g' ${RESULT}.md5)" > ${RESULT}.md5tail
+# LC_ALL=C fixes unicode issue with awk 
+cat ${RESULT}.md5 | sed 's/../& /g' |tr '[a-z]' '[A-z]' |sed 's/ / p /g' |sed 's/$/ p/'|awk '{print "16i "$0}'|dc |tr ' ' '\n' | LC_ALL=C awk '{printf("%c",$0)}' | dd of=${RESULT}.md5tail bs=16 count=1
 
 # strip empty tail from firmware
 dd if=${RESULT} of=${RESULT}.notail bs=16 count=241663
