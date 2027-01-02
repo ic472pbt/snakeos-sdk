@@ -31,7 +31,7 @@ start() {
                         mkswap $SWAP_FILE
                 	    echo "Starting $KIND service..."
                         swapon $SWAP_FILE &
-                        echo 100 > /proc/sys/vm/swappiness
+                        echo 10 > /proc/sys/vm/swappiness
                     fi
                 done
                 if [ ${FOUND:-0} -eq 0 ] ; then
@@ -54,7 +54,7 @@ autostart() {
                 then
             	    echo "Starting $KIND service..."
                     swapon $SWAP_FILE &
-                    echo 100 > /proc/sys/vm/swappiness
+                    echo 10 > /proc/sys/vm/swappiness
                 fi
             fi
         fi
