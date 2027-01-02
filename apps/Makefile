@@ -96,7 +96,7 @@ to_build_image:
 	cd dropbear ; \
 	CC=arm-linux-gcc LD=arm-linux-ld RANLIB=arm-linux-ranlib ./configure --host=arm-linux \
 	--disable-zlib  --disable-largefile --disable-pam --disable-openpty --disable-syslog --disable-shadow --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx --disable-loginfunc --disable-pututline --disable-pututxline --disable-harden
-	make -j3 -C dropbear CC="arm-linux-gcc" PROGRAMS="dropbear dropbearkey dbclient scp" MULTI=1
+	make -j3 -C dropbear CC="arm-linux-gcc -std=gnu99" PROGRAMS="dropbear dropbearkey dbclient scp" MULTI=1
 
 	# OPENSSL  (Required for curl, sftp-server)
 	cd openssl ; \
