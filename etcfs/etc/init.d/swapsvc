@@ -27,7 +27,7 @@ start() {
                 for MOUNT in $(mount | grep "/usb/" | cut -d ' ' -f 3 | cut -d '/' -f 3) ; do
                     if [ $MOUNT = $SWAP_MOUNTED ] ; then
                         FOUND=1
-                        dd if=/dev/zero of=$SWAP_FILE bs=1024 count=262144 2>/dev/null
+                        dd if=/dev/zero of=$SWAP_FILE bs=1024 count=131072 2>/dev/null
                         mkswap $SWAP_FILE
                 	    echo "Starting $KIND service..."
                         swapon $SWAP_FILE &
@@ -84,7 +84,7 @@ forcecreate(){
         for MOUNT in $(mount | grep "/usb/" | cut -d ' ' -f 3 | cut -d '/' -f 3) ; do
             if [ $MOUNT = $SWAP_MOUNTED ] ; then
                 FOUND=1
-                dd if=/dev/zero of=$SWAP_FILE bs=1024 count=262144 2>/dev/null
+                dd if=/dev/zero of=$SWAP_FILE bs=1024 count=131072 2>/dev/null
                 mkswap $SWAP_FILE
             fi
         done
